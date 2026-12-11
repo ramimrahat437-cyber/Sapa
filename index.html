@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sapa</title>
+<meta name="theme-color" content="#050506"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="claude:search" content="Sapa: a mobile-style trading signal dashboard with live demo price feed, EMA/RSI based CALL/PUT signals, an analyzer with Confluence, Reversal and Breakout strategies, and a signal history log. Orange glass look. Uses simulated prices only.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg1:#26262b;--bg2:#050506;--card:rgba(255,255,255,.06);--tx:#fff;--mut:#9a9aa4;--up:#7dffb0;--dn:#ff9a9a;--btn:#e6e6ea;--btx:#111;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#26262b;--bg2:#050506;--card:rgba(255,255,255,.06)}}
+:root[data-theme="dark"]{--bg1:#26262b;--bg2:#050506;--card:rgba(255,255,255,.06)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 88% 6%,rgba(0,255,150,.13),transparent 40%),radial-gradient(circle at 8% 55%,rgba(255,60,90,.11),transparent 45%),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+.app{max-width:480px;margin:auto;padding:14px 14px 90px}
+h1{font-size:20px;margin:6px 0 12px;display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair{background:var(--card);border-radius:14px;padding:10px;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+.pair b{font-size:13px}.pair small{color:var(--mut)}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(0,0,0,.3)}
+.CALL{color:var(--up)}.PUT{color:var(--dn)}.WAIT{color:var(--mut)}
+svg{width:100%;height:34px;display:block;margin:4px 0}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(452px,calc(100% - 20px));display:flex;gap:4px;background:rgba(0,0,0,.45);backdrop-filter:blur(12px);border-radius:24px;padding:6px}
+.nav button{flex:1;background:none;border:0;color:var(--mut);padding:9px 2px;border-radius:18px;font-size:12px;cursor:pointer}
+.nav button.on{background:rgba(255,255,255,.2);color:#fff;font-weight:700}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.opt{padding:12px;border-radius:14px;background:var(--card);border:2px solid transparent;cursor:pointer}
+.opt.on{border-color:var(--btn)}.opt small{color:var(--mut)}
+.go{width:100%;padding:14px;border:0;border-radius:14px;background:var(--btn);color:var(--btx);font-size:16px;font-weight:700;cursor:pointer}
+input{width:100%;padding:12px;border-radius:12px;border:0;margin:8px 0;font-size:14px}select{width:100%;padding:12px;border-radius:12px;border:0;background:var(--btn);color:var(--btx);font-size:15px}
+.chk{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:14px}
+.big{font-size:34px;font-weight:800;text-align:center;margin:8px 0}
+.note{font-size:12px;color:var(--mut);line-height:1.5}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;text-align:left;border-bottom:1px solid rgba(255,255,255,.15)}
+.tfs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.tfs button{flex:none;padding:7px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:var(--card);color:var(--tx);font-size:13px;cursor:pointer}.tfs button.on{background:var(--btn);color:var(--btx);font-weight:700}
+.card{box-shadow:0 8px 28px rgba(0,0,0,.45)}.big.CALL{text-shadow:0 0 16px rgba(125,255,176,.55)}.big.PUT{text-shadow:0 0 16px rgba(255,120,120,.5)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}.ov .card{max-width:420px;background:#17171b}
+.v{display:none}.v.on{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+<h1><span><b>Sapa</b> · <span id="ttl">Dashboard</span></span><span class="badge" id="clk"></span></h1>
+
+<div class="tfs" id="tfs"></div>
+<section class="v on" id="v0">
+ <div class="card"><div style="font-size:22px;font-weight:700" id="gr">Good morning 👋</div>
+ <div class="note">Read the market. Time the entry.</div>
+ <svg id="hero" viewBox="0 0 300 90" style="height:90px;margin-top:10px"></svg></div>
+ <div class="grid">
+  <div class="card"><div class="note">CALL signals</div><div class="big CALL" id="nc">0</div></div>
+  <div class="card"><div class="note">PUT signals</div><div class="big PUT" id="np">0</div></div>
+ </div>
+ <div class="note" id="kmsg2"></div>
+ <p class="note">Real forex prices (EUR/USD etc.) from a shared server, updated every minute. OTC markets are not supported and there are no candles under 1 minute. Signals are automated analysis, not financial advice, and are not a guarantee of profit. See the Info tab.</p>
+</section>
+
+<section class="v" id="v1">
+ <div class="grid" id="live"></div>
+</section>
+
+<section class="v" id="v2">
+ <div class="card"><select id="sel"></select></div>
+ <div class="opts" id="opts"></div>
+ <button class="go" id="get">Get signal</button>
+ <div class="card" id="res" style="margin-top:12px;display:none"></div>
+</section>
+
+<section class="v" id="v3">
+ <div class="card tbl"><table><thead><tr><th>Start</th><th>End</th><th>Pair</th><th>Strategy</th><th>Side</th></tr></thead><tbody id="hist"></tbody></table>
+ <div class="note" id="empty">No signals yet.</div></div>
+</section>
+<section class="v" id="v4">
+ <div class="card"><b>Risk warning</b><div class="note" id="rk" style="margin-top:6px"></div></div>
+ <div class="card"><b>Default timeframe</b><select id="dt" style="margin-top:8px"></select></div>
+ <div class="card"><b>About Sapa</b><div class="note" style="margin-top:6px">Sapa shows automated signals from EMA, RSI, Bollinger and breakout rules on real forex prices. It is not affiliated with Quotex or any other broker.</div></div>
+</section>
+</div>
+
+<div class="ov" id="risk"><div class="card"><b style="font-size:18px">Risk warning</b><div class="note" id="rt" style="margin:10px 0;font-size:13px"></div><button class="go" id="rok">I understand and accept</button></div></div>
+<nav class="nav" id="nav"></nav>
+
+<script>
+const ld=(k,d)=>{try{return localStorage.getItem("sapa_"+k)||d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem("sapa_"+k,v)}catch(e){}};let SYMS=[],PAIRS=[];let ready=false;
+const STR={confluence:["Confluence","4 checks"],reversal:["Reversal","3 checks"],breakout:["Breakout","3 checks"]};
+const P={};PAIRS.forEach(([n])=>P[n]=[]);
+let cur="confluence",hist=[],last={},tf=+ld("tf",60);
+const TFS=[60,120,180,300],lab=s=>s<60?s+"s":s/60+"m";
+const cl=n=>{const a=P[n],o=[];for(let i=a.length-1;o.length<40&&i>=0;i-=tf/60)o.push(a[i]);return o.reverse()};
+const ema=(a,n)=>{const k=2/(n+1);let e=a[0];for(const x of a)e=x*k+e*(1-k);return e};
+function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];d>0?g+=d:l-=d}return l===0?100:100-100/(1+g/l)}
+function sig(name,s){
+ const a=cl(name),p=a[a.length-1],e5=ema(a,5),e12=ema(a,12),r=rsi(a),w=a.slice(-20),m=w.reduce((x,y)=>x+y)/20,sd=Math.sqrt(w.reduce((x,y)=>x+(y-m)**2,0)/20);
+ let c=[],call=0,put=0;
+ if(s==="confluence"){
+  c=[["EMA5 > EMA12",e5>e12,e5<e12],["Price > EMA12",p>e12,p<e12],["RSI 45–70 (CALL) / 30–55 (PUT)",r>45&&r<70,r<55&&r>30],["Momentum over last 3 candles",a.at(-1)>a.at(-4),a.at(-1)<a.at(-4)]];
+  call=c.every(x=>x[1]);put=c.every(x=>x[2]);
+ }else if(s==="reversal"){
+  c=[["RSI below 30 / above 70",r<30,r>70],["Price outside Bollinger band",p<m-2*sd,p>m+2*sd],["Last candle reversing",a.at(-1)>a.at(-2),a.at(-1)<a.at(-2)]];
+  call=c.every(x=>x[1]);put=c.every(x=>x[2]);
+ }else{
+  const pw=a.slice(-21,-1),hi=Math.max(...pw),lo=Math.min(...pw);
+  c=[["Broke 20-candle high/low",p>hi,p<lo],["EMA5 agrees with trend",e5>e12,e5<e12],["RSI not overextended",r<75,r>25]];
+  call=c.every(x=>x[1]);put=c.every(x=>x[2]);
+ }
+ return{dir:call?"CALL":put?"PUT":"WAIT",c:c.map(x=>[x[0],call?x[1]:put?x[2]:(x[1]||x[2])]),r,p};
+}
+function spark(a,w=120,h=34){const lo=Math.min(...a),hi=Math.max(...a),n=a.length;
+ return a.map((v,i)=>(i?"L":"M")+(i/(n-1)*w).toFixed(1)+" "+(h-(v-lo)/(hi-lo||1)*h).toFixed(1)).join("")}
+function log(n,s,d){{const t0=new Date(),t1=new Date(t0.getTime()+tf*1000),F=x=>x.toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit"});hist.unshift([F(t0),F(t1),n,STR[s][0]+" · "+lab(tf),d])};hist=hist.slice(0,40);renderHist()}
+function renderHist(){document.getElementById("empty").style.display=hist.length?"none":"block";
+ document.getElementById("hist").innerHTML=hist.map(h=>`<tr><td>${h[0]}</td><td>${h[1]}</td><td>${h[2]}</td><td>${h[3]}</td><td class="${h[4]}"><b>${h[4]}</b></td></tr>`).join("")}
+function tick(){
+ if(!ready)return;let nc=0,np=0;
+ const html=PAIRS.map(([n,py])=>{const s=sig(n,"confluence");
+  if(s.dir==="CALL")nc++;if(s.dir==="PUT")np++;
+  if(s.dir!=="WAIT"&&last[n]!==s.dir)log(n,"confluence",s.dir);last[n]=s.dir;
+  const col=s.dir==="CALL"?"#7dffb0":s.dir==="PUT"?"#ff9a9a":"#9a9aa4";
+  return`<div class="pair" data-p="${n}"><b>${n}</b><br><small>${py}</small><svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="${spark(cl(n))}" fill="none" stroke="${col}" stroke-width="2"/></svg><span class="badge ${s.dir}">${s.dir}</span> <small>RSI ${s.r.toFixed(0)}</small></div>`}).join("");
+ document.getElementById("live").innerHTML=html;
+ document.getElementById("nc").textContent=nc;document.getElementById("np").textContent=np;
+ const a=cl("EUR/USD");const lo=Math.min(...a),hi=Math.max(...a),sc=v=>85-(v-lo)/(hi-lo||1)*78;document.getElementById("hero").innerHTML=a.slice(1).map((c,i)=>{const o=a[i],x=4+i*7.6,col=c>=o?"#4dffa6":"#ff5a6e",wk=(hi-lo)*.05;return `<line x1="${x+2}" x2="${x+2}" y1="${sc(Math.max(o,c)+wk)}" y2="${sc(Math.min(o,c)-wk)}" stroke="${col}"/><rect x="${x}" y="${sc(Math.max(o,c))}" width="4" height="${Math.max(1.5,Math.abs(sc(o)-sc(c)))}" fill="${col}"/>`}).join("");
+ 
+}
+const tabs=["Dashboard","Live","Analyzer","History","Info"];
+document.getElementById("nav").innerHTML=tabs.map((t,i)=>`<button data-i="${i}">${t}</button>`).join("");
+function show(i){document.querySelectorAll(".v").forEach((v,k)=>v.classList.toggle("on",k===i));
+ document.querySelectorAll(".nav button").forEach((b,k)=>b.classList.toggle("on",k===i));document.getElementById("ttl").textContent=tabs[i]}
+document.getElementById("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(+b.dataset.i)};
+document.getElementById("sel").innerHTML=PAIRS.map(([n,p])=>`<option>${n}</option>`).join("");
+function renderOpts(){document.getElementById("opts").innerHTML=Object.entries(STR).map(([k,v])=>`<div class="opt ${k===cur?"on":""}" data-k="${k}"><b>${v[0]}</b><br><small>${v[1]}</small></div>`).join("")}
+document.getElementById("opts").onclick=e=>{const o=e.target.closest(".opt");if(o){cur=o.dataset.k;renderOpts()}};
+document.getElementById("live").onclick=e=>{const p=e.target.closest(".pair");if(p){document.getElementById("sel").value=p.dataset.p;show(2)}};
+document.getElementById("get").onclick=()=>{const n=document.getElementById("sel").value,s=sig(n,cur),r=document.getElementById("res");
+ r.style.display="block";
+ r.innerHTML=`<div class="note">${n} · ${STR[cur][0]} · ${lab(tf)} candle, expiry ${lab(tf)}</div><div class="big ${s.dir}">${s.dir==="WAIT"?"No signal":s.dir}</div>`+s.c.map(x=>`<div class="chk"><span>${x[0]}</span><span>${x[1]?"✅":"❌"}</span></div>`).join("")+`<div class="note" style="margin-top:8px">A signal appears only when all conditions match. This is analysis only, not a profit guarantee.</div>`;
+ if(s.dir!=="WAIT")log(n,cur,s.dir)};
+function renderTf(){document.getElementById("tfs").innerHTML=TFS.map(t=>`<button data-t="${t}" class="${t===tf?"on":""}">${lab(t)}</button>`).join("")}
+document.getElementById("tfs").onclick=e=>{const b=e.target.closest("button");if(b){tf=+b.dataset.t;last={};renderTf();tick()}};
+function clock(){const d=new Date(),h=+d.toLocaleString("en-GB",{timeZone:"Asia/Dhaka",hour:"numeric",hour12:false})%24;
+ document.getElementById("clk").textContent=d.toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka"})+" BD";
+ document.getElementById("gr").textContent=(h<5?"Good night":h<12?"Good morning":h<16?"Good afternoon":h<18?"Good evening":h<20?"Good evening":"Good night")+" 👋"}
+const $=id=>document.getElementById(id),km=t=>{$("kmsg2").textContent=t};
+const RISK="Trading binary and forex-style options is high risk and most traders lose money. Signals on Sapa are automated technical analysis, not financial advice, and they do not guarantee profit. Past results do not predict future results. Never trade money you cannot afford to lose, and practise on a demo account first. You must be 18 or older, and you are responsible for checking that this activity is legal where you live. Sapa is not affiliated with Quotex or any broker.";
+$("rk").textContent=RISK;$("rt").textContent=RISK;
+if(!ld("ok",""))$("risk").style.display="flex";
+$("rok").onclick=()=>{sv("ok","1");$("risk").style.display="none"};
+function setPairs(keys){SYMS=keys;PAIRS=keys.map(x=>[x,"Real market"]);keys.forEach(n=>{if(!P[n])P[n]=[]});$("sel").innerHTML=keys.map(n=>`<option>${n}</option>`).join("")}
+async function fetchAll(){
+ const r=await fetch("/.netlify/functions/prices"),j=await r.json();
+ if(!r.ok||!j.pairs)throw new Error(j.error||"Server error");
+ const keys=Object.keys(j.pairs);if(keys.join()!==SYMS.join())setPairs(keys);
+ keys.forEach(n=>P[n]=j.pairs[n]);ready=true;tick();
+ km("Live · updated "+new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit"})+" BD")}
+async function start(){km("Loading...");try{await fetchAll()}catch(e){km("Error: "+e.message)}
+ setInterval(()=>fetchAll().catch(e=>km("Update error: "+e.message)),60000)}
+$("dt").innerHTML=TFS.map(t=>`<option value="${t}">${lab(t)}</option>`).join("");$("dt").value=tf;
+$("dt").onchange=()=>{tf=+$("dt").value;sv("tf",tf);last={};renderTf();tick()};
+renderTf();renderOpts();renderHist();show(0);setInterval(tick,1000);clock();setInterval(clock,1000);start();
+</script>
+</body>
+</html>
