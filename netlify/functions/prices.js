@@ -1,4 +1,5 @@
 // Sapa price server. The Twelve Data key lives ONLY here, as an environment variable.
+// Netlify: Site configuration > Environment variables > TWELVE_KEY (required), PAIRS (optional).
 let cache = { t: 0, body: null };
 
 const reply = (code, body) => ({
@@ -22,18 +23,21 @@ exports.handler = async () => {
 
   try {
     const url = "https://api.twelvedata.com/time_series?symbol=" + encodeURIComponent(pairs.join(",")) +
-      "&interval=1min&outputsize=200&apikey=" + KEY;
+      "&interval=1min&outputsize=200&timezone=UTC&apikey=" + KEY;
     const j = await (await fetch(url)).json();
-    const out = {};
+    const out = {}, times = {};
     pairs.forEach((p) => {
       const d = pairs.length === 1 ? j : j[p];
-      if (d && Array.isArray(d.values)) out[p] = d.values.map((v) => +v.close).reverse();
+      if (d && Array.isArray(d.values)) {
+        out[p] = d.values.map((v) => +v.close).reverse();
+        times[p] = d.values.map((v) => v.datetime).reverse();
+      }
     });
     if (!Object.keys(out).length) throw new Error(j.message || "No data");
-    cache = { t: Date.now(), body: { updated: Date.now(), pairs: out } };
+    cache = { t: Date.now(), body: { updated: Date.now(), pairs: out, times } };
     return reply(200, cache.body);
   } catch (e) {
-    if (cache.body) return reply(200, cache.body);
+    if (cache.body) return reply(200, cache.body); // serve last good data
     return reply(502, { error: "Price data unavailable" });
   }
 };
