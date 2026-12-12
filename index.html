@@ -52,11 +52,11 @@ input{width:100%;padding:12px;border-radius:12px;border:0;margin:8px 0;font-size
  <div class="note">Read the market. Time the entry.</div>
  <svg id="hero" viewBox="0 0 300 90" style="height:90px;margin-top:10px"></svg></div>
  <div class="grid">
-  <div class="card"><div class="note">CALL signals</div><div class="big CALL" id="nc">0</div></div>
-  <div class="card"><div class="note">PUT signals</div><div class="big PUT" id="np">0</div></div>
+  <div class="card"><div class="note">Wins</div><div class="big CALL" id="nc">0</div></div>
+  <div class="card"><div class="note">Losses</div><div class="big PUT" id="np">0</div></div>
  </div>
- <div class="note" id="kmsg2"></div>
- <p class="note">Real forex prices (EUR/USD etc.) from a shared server, updated every minute. OTC markets are not supported and there are no candles under 1 minute. Signals are automated analysis, not financial advice, and are not a guarantee of profit. See the Info tab.</p>
+ <div class="note" id="wr" style="text-align:center;margin-bottom:6px"></div><div class="note" id="kmsg2"></div>
+ <p class="note">Real forex prices (EUR/USD etc.), updated every minute. Signals are created only when you tap Get signal in the Analyzer tab, and each one is saved to History with an estimated Win/Loss result. Results come from this data feed, not from your broker account. No candles under 1 minute; OTC markets are not supported. Not financial advice and no guarantee of profit.</p>
 </section>
 
 <section class="v" id="v1">
@@ -71,13 +71,13 @@ input{width:100%;padding:12px;border-radius:12px;border:0;margin:8px 0;font-size
 </section>
 
 <section class="v" id="v3">
- <div class="card tbl"><table><thead><tr><th>Start</th><th>End</th><th>Pair</th><th>Strategy</th><th>Side</th></tr></thead><tbody id="hist"></tbody></table>
- <div class="note" id="empty">No signals yet.</div></div>
+ <div class="card tbl"><table><thead><tr><th>Start</th><th>End</th><th>Pair</th><th>Strategy</th><th>Side</th><th>Result</th></tr></thead><tbody id="hist"></tbody></table>
+ <div class="note" id="empty">No signals yet. Open Analyzer and tap Get signal.</div><button class="go" id="clr" style="margin-top:10px">Clear history</button></div>
 </section>
 <section class="v" id="v4">
  <div class="card"><b>Risk warning</b><div class="note" id="rk" style="margin-top:6px"></div></div>
  <div class="card"><b>Default timeframe</b><select id="dt" style="margin-top:8px"></select></div>
- <div class="card"><b>About Sapa</b><div class="note" style="margin-top:6px">Sapa shows automated signals from EMA, RSI, Bollinger and breakout rules on real forex prices. It is not affiliated with Quotex or any other broker.</div></div>
+ <div class="card"><b>About Sapa</b><div class="note" style="margin-top:6px">Sapa shows automated signals from EMA, RSI, Bollinger and breakout rules on real forex prices. Win/Loss results in History are estimated from the price feed (the price one candle before the signal versus the price after the chosen time), so they can differ from your broker's result. It is not affiliated with Quotex or any other broker.</div></div>
 </section>
 </div>
 
@@ -87,8 +87,8 @@ input{width:100%;padding:12px;border-radius:12px;border:0;margin:8px 0;font-size
 <script>
 const ld=(k,d)=>{try{return localStorage.getItem("sapa_"+k)||d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem("sapa_"+k,v)}catch(e){}};let SYMS=[],PAIRS=[];let ready=false;
 const STR={confluence:["Confluence","4 checks"],reversal:["Reversal","3 checks"],breakout:["Breakout","3 checks"]};
-const P={};PAIRS.forEach(([n])=>P[n]=[]);
-let cur="confluence",hist=[],last={},tf=+ld("tf",60);
+const P={};PAIRS.forEach(([n])=>P[n]=[]);const T={};
+let cur="confluence",hist=(()=>{try{return JSON.parse(ld("hist","[]"))}catch(e){return[]}})(),last={},tf=+ld("tf",60);
 const TFS=[60,120,180,300],lab=s=>s<60?s+"s":s/60+"m";
 const cl=n=>{const a=P[n],o=[];for(let i=a.length-1;o.length<40&&i>=0;i-=tf/60)o.push(a[i]);return o.reverse()};
 const ema=(a,n)=>{const k=2/(n+1);let e=a[0];for(const x of a)e=x*k+e*(1-k);return e};
@@ -111,19 +111,30 @@ function sig(name,s){
 }
 function spark(a,w=120,h=34){const lo=Math.min(...a),hi=Math.max(...a),n=a.length;
  return a.map((v,i)=>(i?"L":"M")+(i/(n-1)*w).toFixed(1)+" "+(h-(v-lo)/(hi-lo||1)*h).toFixed(1)).join("")}
-function log(n,s,d){{const t0=new Date(),t1=new Date(t0.getTime()+tf*1000),F=x=>x.toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit"});hist.unshift([F(t0),F(t1),n,STR[s][0]+" · "+lab(tf),d])};hist=hist.slice(0,40);renderHist()}
-function renderHist(){document.getElementById("empty").style.display=hist.length?"none":"block";
- document.getElementById("hist").innerHTML=hist.map(h=>`<tr><td>${h[0]}</td><td>${h[1]}</td><td>${h[2]}</td><td>${h[3]}</td><td class="${h[4]}"><b>${h[4]}</b></td></tr>`).join("")}
+const dk=ms=>new Date(ms).toISOString().slice(0,16).replace("T"," ")+":00";
+function saveH(){sv("hist",JSON.stringify(hist));renderHist()}
+function addSignal(n,st,d){const now=Date.now(),e=Math.floor(now/60000)*60000-60000,
+ F=x=>new Date(x).toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit"});
+ if(hist.some(h=>h.pair===n&&h.eK===dk(e)&&h.dir===d&&h.tf===tf&&h.res==="Pending"))return false;
+ hist.unshift({id:now,st:F(now),en:F(now+tf*1000),pair:n,strat:STR[st][0]+" · "+lab(tf),tf:tf,dir:d,eK:dk(e),xK:dk(e+tf*1000),res:"Pending"});
+ hist=hist.slice(0,100);saveH();return true}
+function resolve(){let ch=false;
+ hist.forEach(h=>{if(h.res!=="Pending")return;const t=T[h.pair],c=P[h.pair];if(!t||!c)return;
+  const i=t.indexOf(h.eK),j=t.indexOf(h.xK),L=t[t.length-1];
+  if(i>=0&&j>=0&&L>h.xK){const a=c[i],b=c[j],up=b>a,dn=b<a;h.res=(h.dir==="CALL"?up:dn)?"Win":(up||dn)?"Loss":"Draw";ch=true}
+  else if(Date.now()-h.id>3600000){h.res="Unknown";ch=true}});
+ if(ch)saveH()}
+function renderHist(){const w=hist.filter(h=>h.res==="Win").length,l=hist.filter(h=>h.res==="Loss").length;
+ $("empty").style.display=hist.length?"none":"block";
+ $("nc").textContent=w;$("np").textContent=l;
+ $("wr").textContent=(w+l)?"Win rate "+Math.round(w/(w+l)*100)+"% ("+(w+l)+" results, "+hist.filter(h=>h.res==="Pending").length+" pending)":"No finished results yet";
+ $("hist").innerHTML=hist.map(h=>`<tr><td>${h.st}</td><td>${h.en}</td><td>${h.pair}</td><td>${h.strat}</td><td class="${h.dir}"><b>${h.dir}</b></td><td class="${h.res==="Win"?"CALL":h.res==="Loss"?"PUT":"WAIT"}"><b>${h.res}</b></td></tr>`).join("")}
 function tick(){
  if(!ready)return;let nc=0,np=0;
- const html=PAIRS.map(([n,py])=>{const s=sig(n,"confluence");
-  if(s.dir==="CALL")nc++;if(s.dir==="PUT")np++;
-  if(s.dir!=="WAIT"&&last[n]!==s.dir)log(n,"confluence",s.dir);last[n]=s.dir;
-  const col=s.dir==="CALL"?"#7dffb0":s.dir==="PUT"?"#ff9a9a":"#9a9aa4";
-  return`<div class="pair" data-p="${n}"><b>${n}</b><br><small>${py}</small><svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="${spark(cl(n))}" fill="none" stroke="${col}" stroke-width="2"/></svg><span class="badge ${s.dir}">${s.dir}</span> <small>RSI ${s.r.toFixed(0)}</small></div>`}).join("");
+ const html=PAIRS.map(([n,py])=>{const a0=P[n],col=a0.at(-1)>=a0.at(-30)?"#7dffb0":"#ff9a9a";
+  return`<div class="pair" data-p="${n}"><b>${n}</b><br><small>${py}</small><svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="${spark(cl(n))}" fill="none" stroke="${col}" stroke-width="2"/></svg><span class="badge">${P[n].at(-1).toFixed(n.includes("JPY")?3:5)}</span></div>`}).join("");
  document.getElementById("live").innerHTML=html;
- document.getElementById("nc").textContent=nc;document.getElementById("np").textContent=np;
- const a=cl("EUR/USD");const lo=Math.min(...a),hi=Math.max(...a),sc=v=>85-(v-lo)/(hi-lo||1)*78;document.getElementById("hero").innerHTML=a.slice(1).map((c,i)=>{const o=a[i],x=4+i*7.6,col=c>=o?"#4dffa6":"#ff5a6e",wk=(hi-lo)*.05;return `<line x1="${x+2}" x2="${x+2}" y1="${sc(Math.max(o,c)+wk)}" y2="${sc(Math.min(o,c)-wk)}" stroke="${col}"/><rect x="${x}" y="${sc(Math.max(o,c))}" width="4" height="${Math.max(1.5,Math.abs(sc(o)-sc(c)))}" fill="${col}"/>`}).join("");
+  const a=cl("EUR/USD");const lo=Math.min(...a),hi=Math.max(...a),sc=v=>85-(v-lo)/(hi-lo||1)*78;document.getElementById("hero").innerHTML=a.slice(1).map((c,i)=>{const o=a[i],x=4+i*7.6,col=c>=o?"#4dffa6":"#ff5a6e",wk=(hi-lo)*.05;return `<line x1="${x+2}" x2="${x+2}" y1="${sc(Math.max(o,c)+wk)}" y2="${sc(Math.min(o,c)-wk)}" stroke="${col}"/><rect x="${x}" y="${sc(Math.max(o,c))}" width="4" height="${Math.max(1.5,Math.abs(sc(o)-sc(c)))}" fill="${col}"/>`}).join("");
  
 }
 const tabs=["Dashboard","Live","Analyzer","History","Info"];
@@ -138,7 +149,7 @@ document.getElementById("live").onclick=e=>{const p=e.target.closest(".pair");if
 document.getElementById("get").onclick=()=>{const n=document.getElementById("sel").value,s=sig(n,cur),r=document.getElementById("res");
  r.style.display="block";
  r.innerHTML=`<div class="note">${n} · ${STR[cur][0]} · ${lab(tf)} candle, expiry ${lab(tf)}</div><div class="big ${s.dir}">${s.dir==="WAIT"?"No signal":s.dir}</div>`+s.c.map(x=>`<div class="chk"><span>${x[0]}</span><span>${x[1]?"✅":"❌"}</span></div>`).join("")+`<div class="note" style="margin-top:8px">A signal appears only when all conditions match. This is analysis only, not a profit guarantee.</div>`;
- if(s.dir!=="WAIT")log(n,cur,s.dir)};
+ if(s.dir!=="WAIT"){const ok=addSignal(n,cur,s.dir);r.innerHTML+=`<div class="note" style="margin-top:8px">${ok?"Saved to History. The Win/Loss result is filled in after "+lab(tf)+" once new price data arrives. It is estimated from this data feed, not from your broker.":"This signal is already saved in History."}</div>`}};
 function renderTf(){document.getElementById("tfs").innerHTML=TFS.map(t=>`<button data-t="${t}" class="${t===tf?"on":""}">${lab(t)}</button>`).join("")}
 document.getElementById("tfs").onclick=e=>{const b=e.target.closest("button");if(b){tf=+b.dataset.t;last={};renderTf();tick()}};
 function clock(){const d=new Date(),h=+d.toLocaleString("en-GB",{timeZone:"Asia/Dhaka",hour:"numeric",hour12:false})%24;
@@ -154,12 +165,13 @@ async function fetchAll(){
  const r=await fetch("/.netlify/functions/prices"),j=await r.json();
  if(!r.ok||!j.pairs)throw new Error(j.error||"Server error");
  const keys=Object.keys(j.pairs);if(keys.join()!==SYMS.join())setPairs(keys);
- keys.forEach(n=>P[n]=j.pairs[n]);ready=true;tick();
+ keys.forEach(n=>{P[n]=j.pairs[n];if(j.times)T[n]=j.times[n]});ready=true;resolve();tick();
  km("Live · updated "+new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit"})+" BD")}
 async function start(){km("Loading...");try{await fetchAll()}catch(e){km("Error: "+e.message)}
  setInterval(()=>fetchAll().catch(e=>km("Update error: "+e.message)),60000)}
 $("dt").innerHTML=TFS.map(t=>`<option value="${t}">${lab(t)}</option>`).join("");$("dt").value=tf;
 $("dt").onchange=()=>{tf=+$("dt").value;sv("tf",tf);last={};renderTf();tick()};
+let cc=0;$("clr").onclick=()=>{if(!cc){cc=1;$("clr").textContent="Tap again to clear all";setTimeout(()=>{cc=0;$("clr").textContent="Clear history"},4000)}else{hist=[];cc=0;$("clr").textContent="Clear history";saveH()}};
 renderTf();renderOpts();renderHist();show(0);setInterval(tick,1000);clock();setInterval(clock,1000);start();
 </script>
 </body>
